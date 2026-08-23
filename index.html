@@ -85,6 +85,7 @@ h2{font-size:clamp(2rem,6vw,3.4rem);letter-spacing:-.045em;line-height:1.05;marg
 <div class="sky"><div class="starfield"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
 
 <div class="topbar"><button id="musicBtn" class="music" type="button" aria-pressed="false">♫ Música</button></div>
+<audio id="bgMusic" src="musica.mp3" preload="auto" loop></audio>
 
 <header class="hero">
   <div class="hero-inner">
@@ -243,27 +244,32 @@ form.addEventListener('submit',async e=>{
   }finally{submitBtn.disabled=false;submitBtn.textContent='Confirmar asistencia'}
 });
 
-// Soft generated lullaby — no external audio file required.
+// MP3 background music. Place a file named musica.mp3 next to index.html.
 const musicBtn=document.querySelector('#musicBtn');
-let audioCtx=null, musicTimer=null, playing=false, step=0;
-const notes=[261.63,329.63,392.00,329.63,293.66,349.23,440.00,349.23,261.63,329.63,392.00,523.25,440.00,392.00,329.63,293.66];
-function playNote(freq){
-  if(!audioCtx) return;
-  const now=audioCtx.currentTime;
-  const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
-  osc.type='sine'; osc.frequency.setValueAtTime(freq,now);
-  gain.gain.setValueAtTime(0.0001,now);
-  gain.gain.exponentialRampToValueAtTime(0.055,now+.04);
-  gain.gain.exponentialRampToValueAtTime(0.0001,now+.72);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now+.75);
+const bgMusic=document.querySelector('#bgMusic');
+bgMusic.volume=0.72;
+
+async function startMusic(){
+  try{
+    await bgMusic.play();
+    musicBtn.textContent='♫ Pausar música';
+    musicBtn.setAttribute('aria-pressed','true');
+  }catch(err){
+    musicBtn.textContent='♫ Activar música';
+    musicBtn.setAttribute('aria-pressed','false');
+  }
 }
-function musicLoop(){playNote(notes[step%notes.length]);step++;musicTimer=setTimeout(musicLoop,620)}
+
+startMusic();
+
 musicBtn.addEventListener('click',async()=>{
-  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==='suspended') await audioCtx.resume();
-  playing=!playing;
-  if(playing){musicBtn.textContent='♫ Pausar música';musicBtn.setAttribute('aria-pressed','true');musicLoop()}
-  else{musicBtn.textContent='♫ Música';musicBtn.setAttribute('aria-pressed','false');clearTimeout(musicTimer);musicTimer=null}
+  if(bgMusic.paused){
+    await startMusic();
+  }else{
+    bgMusic.pause();
+    musicBtn.textContent='♫ Música';
+    musicBtn.setAttribute('aria-pressed','false');
+  }
 });
 </script>
 </body>
